@@ -1,0 +1,387 @@
+{
+  "info": {
+    "_postman_id": "contact-list-app-tests-2026",
+    "name": "Contact List App - TC01-TC08 Tests",
+    "description": "Complete test suite for Contact List App API with TC01-TC08",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TC01 - Create User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Test: Status code should be 201",
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "// Test: Response should have token",
+              "pm.test(\"Response has authentication token\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.token).to.be.a('string');",
+              "    pm.expect(jsonData.token).to.not.be.empty;",
+              "});",
+              "",
+              "// Test: Response should have user object",
+              "pm.test(\"Response has user object with required fields\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.user).to.be.an('object');",
+              "    pm.expect(jsonData.user.firstName).to.equal('John');",
+              "    pm.expect(jsonData.user.lastName).to.equal('Doe');",
+              "    pm.expect(jsonData.user.email).to.include('john.doe.tc01');",
+              "});",
+              "",
+              "// Test: Password should NOT be in response",
+              "pm.test(\"Password NOT exposed in response (Security Check)\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.user.password).to.be.undefined;",
+              "});",
+              "",
+              "// Test: Response time should be less than 2 seconds",
+              "pm.test(\"Response time is less than 2 seconds\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "// Save token to environment for TC02-TC08",
+              "if (pm.response.code === 201) {",
+              "    var jsonData = pm.response.json();",
+              "    pm.environment.set('token', jsonData.token);",
+              "    pm.environment.set('userId', jsonData.user.id);",
+              "    pm.environment.set('userEmail', jsonData.user.email);",
+              "    console.log('✅ Token saved:', jsonData.token.substring(0, 20) + '...');",
+              "    console.log('✅ User ID saved:', jsonData.user.id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"john.doe.tc01.{{$timestamp}}@example.com\",\n  \"password\": \"SecurePassword123!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["users"]
+        },
+        "description": "TC01 - Create a new user account and receive authentication token"
+      },
+      "response": []
+    },
+    {
+      "name": "TC02 - Read Current User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Test: Status code should be 200",
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Test: Response should have user object",
+              "pm.test(\"Response contains user profile\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "    pm.expect(jsonData.firstName).to.equal('John');",
+              "    pm.expect(jsonData.lastName).to.equal('Doe');",
+              "});",
+              "",
+              "// Test: Email should match from TC01",
+              "pm.test(\"Email matches signup email\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    var savedEmail = pm.environment.get('userEmail');",
+              "    pm.expect(jsonData.email).to.equal(savedEmail);",
+              "});",
+              "",
+              "// Test: Password should NOT be in response",
+              "pm.test(\"Password NOT exposed in response (Security Check)\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.password).to.be.undefined;",
+              "});",
+              "",
+              "// Test: Response time should be less than 2 seconds",
+              "pm.test(\"Response time is less than 2 seconds\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "me"]
+        },
+        "description": "TC02 - Retrieve authenticated user's profile"
+      },
+      "response": []
+    },
+    {
+      "name": "TC03 - Update User Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Test: Status code should be 200",
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Test: Response should have updated firstName",
+              "pm.test(\"FirstName updated correctly\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.firstName).to.equal('Jane');",
+              "});",
+              "",
+              "// Test: Response should have updated lastName",
+              "pm.test(\"LastName updated correctly\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.lastName).to.equal('Smith');",
+              "});",
+              "",
+              "// Test: Email should remain unchanged",
+              "pm.test(\"Email remains unchanged\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    var savedEmail = pm.environment.get('userEmail');",
+              "    pm.expect(jsonData.email).to.equal(savedEmail);",
+              "});",
+              "",
+              "// Test: Password should NOT be in response",
+              "pm.test(\"Password NOT exposed in response (Security Check)\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.password).to.be.undefined;",
+              "});",
+              "",
+              "// Test: Response time should be less than 2 seconds",
+              "pm.test(\"Response time is less than 2 seconds\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "me"]
+        },
+        "description": "TC03 - Update authenticated user's profile (firstName and lastName)"
+      },
+      "response": []
+    },
+    {
+      "name": "TC04 - Delete User Account",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Test: Status code should be 200",
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Test: Response indicates successful deletion",
+              "pm.test(\"Deletion confirmed\", function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "});",
+              "",
+              "// Test: Response time should be less than 2 seconds",
+              "pm.test(\"Response time is less than 2 seconds\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "console.log('⚠️ User account deleted. Token should now be invalid.');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "me"]
+        },
+        "description": "TC04 - Delete authenticated user's account permanently"
+      },
+      "response": []
+    },
+    {
+      "name": "TC05 - Create Contact",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": ["if (!pm.environment.get('token')) {console.log('⚠️ Token missing. Run TC01 first.');\n}"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () {pm.response.to.have.status(201);});",
+              "pm.test(\"Contact created with all fields\", function () {var jsonData = pm.response.json(); pm.expect(jsonData.firstName).to.equal('Jane'); pm.expect(jsonData.lastName).to.equal('Smith');});",
+              "pm.test(\"Contact ID generated\", function () {var jsonData = pm.response.json(); pm.expect(jsonData.id).to.be.a('string');});",
+              "if (pm.response.code === 201) {var jsonData = pm.response.json(); pm.environment.set('contactId', jsonData.id); console.log('✅ Contact ID saved:', jsonData.id);}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {"mode": "raw", "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"555-1234\"\n}"},
+        "url": {"raw": "{{baseUrl}}/contacts", "host": ["{{baseUrl}}"], "path": ["contacts"]},
+        "description": "TC05 - Create a new contact"
+      },
+      "response": []
+    },
+    {
+      "name": "TC06 - Read Contact List",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {pm.response.to.have.status(200);});",
+              "pm.test(\"Response contains contact list\", function () {var jsonData = pm.response.json(); pm.expect(jsonData).to.be.an('object').or.an('array');});",
+              "pm.test(\"Created contact in list\", function () {var jsonData = pm.response.json(); var contacts = jsonData.contacts || jsonData; if (Array.isArray(contacts)) {var contactIds = contacts.map(c => c.id); pm.expect(contactIds).to.include(pm.environment.get('contactId'));}})"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {"raw": "{{baseUrl}}/contacts", "host": ["{{baseUrl}}"], "path": ["contacts"]},
+        "description": "TC06 - Get all contacts"
+      },
+      "response": []
+    },
+    {
+      "name": "TC07 - Update Contact",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {pm.response.to.have.status(200);});",
+              "pm.test(\"Contact updated\", function () {var jsonData = pm.response.json(); pm.expect(jsonData.firstName).to.equal('Janet'); pm.expect(jsonData.lastName).to.equal('Johnson'); pm.expect(jsonData.phone).to.equal('555-9876');});",
+              "pm.test(\"Email unchanged\", function () {var jsonData = pm.response.json(); pm.expect(jsonData.email).to.equal('jane.smith@example.com');})"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {"mode": "raw", "raw": "{\n  \"firstName\": \"Janet\",\n  \"lastName\": \"Johnson\",\n  \"phone\": \"555-9876\"\n}"},
+        "url": {"raw": "{{baseUrl}}/contacts/{{contactId}}", "host": ["{{baseUrl}}"], "path": ["contacts", "{{contactId}}"]},
+        "description": "TC07 - Update contact"
+      },
+      "response": []
+    },
+    {
+      "name": "TC08 - Delete Contact",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {pm.response.to.have.status(200);});",
+              "console.log('✅ Contact deleted successfully.');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {"raw": "{{baseUrl}}/contacts/{{contactId}}", "host": ["{{baseUrl}}"], "path": ["contacts", "{{contactId}}"]},
+        "description": "TC08 - Delete contact"
+      },
+      "response": []
+    }
+  ],
+  "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["// Pre-request setup"]}}],
+  "variable": [
+    {"key": "baseUrl", "value": "https://thinking-tester-contact-list.herokuapp.app", "type": "string"},
+    {"key": "token", "value": "", "type": "string"},
+    {"key": "userId", "value": "", "type": "string"},
+    {"key": "userEmail", "value": "", "type": "string"},
+    {"key": "contactId", "value": "", "type": "string"}
+  ]
+}
